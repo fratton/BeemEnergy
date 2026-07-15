@@ -1,2 +1,2 @@
 # BeemEnergy
-eem Energy Plugin for Domoticz home automation
+Beem Energy Plugin for Domoticz home automation
