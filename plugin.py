@@ -4,7 +4,8 @@
 """
 <plugin key="beemenergy" name="Beem Energy" author="fratton" version="1.0" externallink="https://github.com/fratton/BeemEnergy">
     <description>
-        Domoticz plugin to retrieve the instantaneous power output of the Beem Energy kit.
+        Domoticz plugin to retrieve the instantaneous power output of the Beem Energy kit.<br/>
+        <h2>BeemEnergy Plugin version 1.0.0</h2><br/>
     </description>
     <params>
         <param field="Mode1" label="Email Beem" width="200px" required="true" default=""/>
