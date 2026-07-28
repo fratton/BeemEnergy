@@ -1,0 +1,13 @@
+# Beem Energy Domoticz Plugin Dependencies
+# This file lists the Python packages required for development and testing.
+
+# Core dependency for HTTP requests
+requests>=2.25.0
+
+# Development and testing dependencies (optional)
+# Uncomment the following lines if you want to run tests or develop the plugin:
+# pytest>=7.0.0
+# pytest-mock>=3.0.0
+# flake8>=4.0.0
+# black>=22.0.0
+# mypy>=0.900
