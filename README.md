@@ -24,12 +24,7 @@ Display Beem solar panel power from undocumented cloud API.
    ```
 3. Restart Domoticz.
 
-### Option 2: Via pip (for development/testing)
-```bash
-pip install domoticz-beemenergy
-```
-
-### Option 3: Manual download
+### Option 2: Manual download
 Download the latest release from [GitHub Releases](https://github.com/fratton/BeemEnergy/releases/latest) and place the `plugin.py` file in your Domoticz plugins directory.
 
 ---
@@ -55,15 +50,6 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 ## 👨‍💻 Contributing
 
 Contributions are welcome! Please read our [Contribution Guidelines](CONTRIBUTING.md) for details on how to contribute.
-
----
-
-## 🎁 Package Information
-
-This plugin is now available as a Python package:
-- **Package name**: `domoticz-beemenergy`
-- **Version**: 1.2.0
-- **PyPI**: [https://pypi.org/project/domoticz-beemenergy/](https://pypi.org/project/domoticz-beemenergy/) (if published)
 
 ---
 
