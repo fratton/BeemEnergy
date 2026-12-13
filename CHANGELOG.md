@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.0] - 2026-12-13
+### Added
+- Second device **Beem - Counter** (kWh meter, `EnergyMeterMode: Computed`, Unit 2): receives the same power as the Usage device and lets Domoticz compute daily/total kWh.
+- `updateDevices` now feeds every existing plugin device, so a missing one does not block the others.
+
+### Fixed
+- Restored the `HEARTBEAT` constant lost during the PR #3 merge, which crashed `onStart` with `NameError: name 'HEARTBEAT' is not defined`.
+
 ## [1.2.0] - 2026-07-28
 ### Fixed
 - Fixed `AttributeError: 'Domoticz.Device' object has no attribute 'TypeName'` by using device `Name` instead.
