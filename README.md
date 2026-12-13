@@ -36,11 +36,10 @@ Download the latest release from [GitHub Releases](https://github.com/fratton/Be
    - **Email Beem**: Your Beem Energy account email.
    - **Password Beem**: Your Beem Energy account password.
    - **Interval (sec)**: Polling interval in seconds (default: 60, minimum 10). The Domoticz heartbeat stays at 10 s; the plugin schedules its own API calls.
-   - **Active hours** (optional): hours during which the API is polled, e.g. `6-22` (end hour excluded; `22-6` wraps past midnight). Outside these hours the power is set to 0 W once and no request is sent. Empty = poll all day.
 
 3. The plugin will automatically create two devices:
    - **Beem Energy Power** (Usage): instantaneous solar power in W.
-   - **Beem - Counter** (kWh meter, mode *Energy read: Computed*): same power, and Domoticz integrates it over time into daily/total kWh.
+   - **counter** (kWh meter, mode *Energy read: Computed*): same power, and Domoticz integrates it over time into daily/total kWh.
 
 ---
 
