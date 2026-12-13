@@ -46,7 +46,6 @@ def load_plugin():
     path = pathlib.Path(__file__).resolve().parent.parent / "plugin.py"
     spec = importlib.util.spec_from_file_location("beem_plugin_kwh", path)
     module = importlib.util.module_from_spec(spec)
-    sys.modules["Domoticz"] = FAKE_DOMOTICZ  # each test file has its own fake module
     spec.loader.exec_module(module)
     module.Devices = DEVICES
     module.Parameters = {"Mode1": "user@example.com", "Mode2": "secret", "Mode3": "60"}
