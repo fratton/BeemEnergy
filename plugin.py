@@ -18,6 +18,7 @@
         <param field="Mode1" label="Beem Email" width="200px" required="true" default=""/>
         <param field="Mode2" label="Beem Password" width="200px" required="true" default="" password="true"/>
         <param field="Mode3" label="Interval (sec)" width="100px" required="true" default="60"/>
+        <param field="Mode4" label="Active hours (e.g. 6-22, empty = always)" width="100px" required="false" default=""/>
     </params>
 </plugin>
 """
@@ -36,6 +37,7 @@ except ImportError:
 LOGIN_URL = "https://api-x.beem.energy/beemapp/user/login"
 SUMMARY_URL = "https://api-x.beem.energy/beemapp/box/summary"
 DEFAULT_INTERVAL = 60
+HEARTBEAT = 10  # seconds; polling is scheduled independently with the "Interval" parameter
 TOKEN_EXPIRY_MARGIN = 300  # 5 minutes before expiry (assuming 1h token validity)
 
 
@@ -49,6 +51,9 @@ class BasePlugin:
         self.session: requests.Session | None = None
         self.last_month: int | None = None
         self.last_year: int | None = None
+        self.next_poll: datetime = datetime.now()
+        self.active_hours: tuple[int, int] | None = None
+        self.idle_reported: bool = False
 
     def onStart(self) -> None:
         """Initialize the plugin on startup."""
@@ -58,10 +63,11 @@ class BasePlugin:
         try:
             self.email = Parameters.get("Mode1", "").strip()
             self.password = Parameters.get("Mode2", "").strip()
-            self.interval = int(Parameters.get("Mode3", DEFAULT_INTERVAL))
+            self.interval = max(10, int(Parameters.get("Mode3", DEFAULT_INTERVAL)))
         except (ValueError, TypeError) as e:
             Domoticz.Error(f"Invalid parameters: {e}")
             self.interval = DEFAULT_INTERVAL
+        self.active_hours = self.parseActiveHours(Parameters.get("Mode4", ""))
 
         # Initialize HTTP session
         self.session = requests.Session()
@@ -74,7 +80,34 @@ class BasePlugin:
         else:
             Domoticz.Log("Device 'Beem Energy Power' already exists, using existing device.")
 
-        Domoticz.Heartbeat(self.interval)
+        Domoticz.Heartbeat(HEARTBEAT)
+
+    @staticmethod
+    def parseActiveHours(value: str) -> tuple[int, int] | None:
+        """
+        Parse "start-end" hours (end excluded, may wrap past midnight).
+        Returns None (always active) for an empty or invalid value.
+        """
+        value = (value or "").strip()
+        if not value:
+            return None
+        try:
+            start, end = (int(part) for part in value.split("-", 1))
+            if not (0 <= start <= 23 and 0 <= end <= 24) or start == end:
+                raise ValueError
+        except ValueError:
+            Domoticz.Error(f"Invalid active hours '{value}', expected e.g. 6-22; polling all day")
+            return None
+        return start, end
+
+    def isActive(self, now: datetime) -> bool:
+        """Return True if the API may be polled at this time (active hours)."""
+        if self.active_hours is None:
+            return True
+        start, end = self.active_hours
+        if start < end:
+            return start <= now.hour < end
+        return now.hour >= start or now.hour < end  # range wrapping past midnight
 
     def getToken(self) -> bool:
         """
@@ -170,7 +203,24 @@ class BasePlugin:
             return None
 
     def onHeartbeat(self) -> None:
-        """Called at each heartbeat interval."""
+        """
+        Called every HEARTBEAT seconds.
+        Polls the API every "Interval" seconds, during active hours only.
+        """
+        now = datetime.now()
+        if now < self.next_poll:
+            return
+        self.next_poll = now + timedelta(seconds=self.interval)
+
+        if not self.isActive(now):
+            # Outside active hours: report 0 W once, so the last daytime value is not kept
+            if not self.idle_reported:
+                self.updateDevices(0)
+                self.idle_reported = True
+                Domoticz.Log("Outside active hours: power set to 0 W, polling paused")
+            return
+        self.idle_reported = False
+
         try:
             if not self.getToken():
                 Domoticz.Error("Failed to retrieve a valid token")
@@ -181,11 +231,17 @@ class BasePlugin:
                 Domoticz.Error("Failed to retrieve power")
                 return
 
-            Devices[1].Update(nValue=0, sValue=str(power))
+            self.updateDevices(power)
             Domoticz.Log(f"Current Beem Energy solar power: {power} W")
 
         except Exception as e:
             Domoticz.Error(f"Unexpected error in onHeartbeat: {e}")
+
+
+    def updateDevices(self, power: int) -> None:
+        """Push the power (W) to the plugin devices that exist."""
+        if 1 in Devices:
+            Devices[1].Update(nValue=0, sValue=str(power))
 
 
 _global_plugin = BasePlugin()
