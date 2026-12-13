@@ -39,6 +39,7 @@ except ImportError:
 LOGIN_URL = "https://api-x.beem.energy/beemapp/user/login"
 SUMMARY_URL = "https://api-x.beem.energy/beemapp/box/summary"
 DEFAULT_INTERVAL = 60
+HEARTBEAT = 10  # seconds; polling is scheduled independently with the "Interval" parameter
 TOKEN_EXPIRY_MARGIN = 300  # 5 minutes before expiry (assuming 1h token validity)
 
 
