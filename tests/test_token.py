@@ -20,6 +20,7 @@ class FakeDevice:
         self.Name = Name
         self.Unit = Unit
         self.TypeName = TypeName
+        self.Type = {"kWh": 243, "Usage": 248}[TypeName]
         self.sValue = ""
 
     def Create(self):
@@ -42,6 +43,7 @@ def load_plugin(params):
     path = pathlib.Path(__file__).resolve().parent.parent / "plugin.py"
     spec = importlib.util.spec_from_file_location("beem_plugin_token", path)
     module = importlib.util.module_from_spec(spec)
+    sys.modules["Domoticz"] = FAKE_DOMOTICZ  # each test file has its own fake module
     spec.loader.exec_module(module)
     module.Devices = DEVICES
     module.Parameters = params
@@ -55,6 +57,11 @@ def response(status_code, payload):
     resp._content = requests.compat.json.dumps(payload).encode()
     resp.url = "https://api-x.beem.energy/test"
     return resp
+
+
+def power(device):
+    """Power part of the device value ("W" or "W;Wh" depending on the device type)."""
+    return device.sValue.split(";")[0]
 
 
 class TestToken(unittest.TestCase):
@@ -90,7 +97,7 @@ class TestToken(unittest.TestCase):
     def test_successful_poll(self):
         self.plugin.onHeartbeat()
         self.assertEqual(self.plugin.token, "test_token")
-        self.assertEqual(DEVICES[1].sValue, "321")
+        self.assertEqual(power(DEVICES[1]), "321")
 
     def test_onstop_closes_session(self):
         session = self.plugin.session = MagicMock()
