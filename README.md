@@ -59,4 +59,4 @@ Contributions are welcome! Please read our [Contribution Guidelines](CONTRIBUTIN
 
 See the [Changelog](CHANGELOG.md) for a list of changes and releases.
 
-**Latest Release**: [v1.2.0](https://github.com/fratton/BeemEnergy/releases/tag/v1.2.0) - Bug fixes, token caching, improved error handling
+**Latest Release**: [v1.3.0](https://github.com/fratton/BeemEnergy/releases/tag/v1.3.0) - New "counter" kWh device (computed energy), Active hours parameter removed, startup crash fix
