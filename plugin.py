@@ -1,12 +1,12 @@
 # Beem Energy Domoticz plugin
 # Author: fratton
-# Version: 1.2.0
+# Version: 1.3.0
 
 """
-<plugin key="beemenergy" name="Beem Energy" author="fratton" version="1.2" externallink="https://github.com/fratton/BeemEnergy">
+<plugin key="beemenergy" name="Beem Energy" author="fratton" version="1.3" externallink="https://github.com/fratton/BeemEnergy">
     <description>
         Domoticz plugin to retrieve the instantaneous power output of the Beem Energy kit.<br/>
-        <h2>BeemEnergy Plugin version 1.2.0</h2><br/>
+        <h2>BeemEnergy Plugin version 1.3.0</h2><br/>
         <ul>
             <li>Optimized to reduce API requests</li>
             <li>Robust error handling</li>
@@ -41,6 +41,9 @@ SUMMARY_URL = "https://api-x.beem.energy/beemapp/box/summary"
 DEFAULT_INTERVAL = 60
 HEARTBEAT = 10  # seconds; polling is scheduled independently with the "Interval" parameter
 TOKEN_EXPIRY_MARGIN = 300  # 5 minutes before expiry (assuming 1h token validity)
+COUNTER_UNIT = 2
+COUNTER_NAME = "Beem - Counter"
+KWH_OPTIONS = {"EnergyMeterMode": "1"}  # "Computed": Domoticz integrates the power into kWh
 
 
 class BasePlugin:
@@ -75,12 +78,19 @@ class BasePlugin:
         self.session = requests.Session()
         self.session.headers.update({"Content-Type": "application/json"})
 
-        # Create device ONLY if it does not exist
+        # Create devices ONLY if they do not exist
         if 1 not in Devices:
             Domoticz.Device(Name="Beem Energy Power", Unit=1, TypeName="Usage").Create()
             Domoticz.Log("Device 'Beem Energy Power' created successfully.")
         else:
             Domoticz.Log("Device 'Beem Energy Power' already exists, using existing device.")
+
+        if COUNTER_UNIT not in Devices:
+            Domoticz.Device(Name=COUNTER_NAME, Unit=COUNTER_UNIT, TypeName="kWh",
+                            Options=KWH_OPTIONS).Create()
+            Domoticz.Log(f"Device '{COUNTER_NAME}' (kWh, computed) created successfully.")
+        else:
+            Domoticz.Log(f"Device '{COUNTER_NAME}' already exists, using existing device.")
 
         Domoticz.Heartbeat(HEARTBEAT)
 
@@ -240,7 +250,7 @@ class BasePlugin:
                 Domoticz.Error("Failed to retrieve power")
                 return
 
-            Devices[1].Update(nValue=0, sValue=str(power))
+            self.updateDevices(power)
             Domoticz.Log(f"Current Beem Energy solar power: {power} W")
 
         except Exception as e:
@@ -251,6 +261,9 @@ class BasePlugin:
         """Push the power (W) to the plugin devices that exist."""
         if 1 in Devices:
             Devices[1].Update(nValue=0, sValue=str(power))
+        if COUNTER_UNIT in Devices:
+            # kWh meter in Computed mode: "power;energy", the energy part is ignored
+            Devices[COUNTER_UNIT].Update(nValue=0, sValue=f"{power};0")
 
 
 _global_plugin = BasePlugin()
