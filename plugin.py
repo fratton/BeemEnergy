@@ -39,7 +39,7 @@ except ImportError:
 LOGIN_URL = "https://api-x.beem.energy/beemapp/user/login"
 SUMMARY_URL = "https://api-x.beem.energy/beemapp/box/summary"
 DEFAULT_INTERVAL = 60
-HEARTBEAT = 10  # seconds; polling is scheduled independently with the "Interval" parameter
+GENERAL_DEVICE_TYPE = 243  # Domoticz "General" type (kWh meter); the legacy device is "Usage" (248)
 TOKEN_EXPIRY_MARGIN = 300  # 5 minutes before expiry (assuming 1h token validity)
 
 
@@ -75,12 +75,16 @@ class BasePlugin:
         self.session = requests.Session()
         self.session.headers.update({"Content-Type": "application/json"})
 
-        # Create device ONLY if it does not exist
+        # Create device ONLY if it does not exist.
+        # New installations get a General kWh meter with "Energy read: Computed": it shows the power
+        # and Domoticz integrates it into daily/total kWh. Existing installations keep their
+        # "Usage" (W only) device, which is still updated.
         if 1 not in Devices:
-            Domoticz.Device(Name="Beem Energy Power", Unit=1, TypeName="Usage").Create()
-            Domoticz.Log("Device 'Beem Energy Power' created successfully.")
+            Domoticz.Device(Name="Beem Energy", Unit=1, TypeName="kWh", Used=1,
+                            Options={"EnergyMeterMode": "1"}).Create()
+            Domoticz.Log("Device 'Beem Energy' (kWh, computed) created successfully.")
         else:
-            Domoticz.Log("Device 'Beem Energy Power' already exists, using existing device.")
+            Domoticz.Log("Device 'Beem Energy' already exists, using existing device.")
 
         Domoticz.Heartbeat(HEARTBEAT)
 
@@ -240,11 +244,22 @@ class BasePlugin:
                 Domoticz.Error("Failed to retrieve power")
                 return
 
-            self.updateDevices(power)
+            self.updateDevice(power)
             Domoticz.Log(f"Current Beem Energy solar power: {power} W")
 
         except Exception as e:
             Domoticz.Error(f"Unexpected error in onHeartbeat: {e}")
+
+    def updateDevice(self, power: int) -> None:
+        """Push the power (W) in the format expected by the device type."""
+        if 1 not in Devices:
+            return
+        if Devices[1].Type == GENERAL_DEVICE_TYPE:
+            # kWh meter: "power;energy", the energy part is ignored in Computed mode
+            Devices[1].Update(nValue=0, sValue=f"{power};0")
+        else:
+            # legacy Usage device: power only
+            Devices[1].Update(nValue=0, sValue=str(power))
 
 
     def updateDevices(self, power: int) -> None:

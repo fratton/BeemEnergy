@@ -38,7 +38,16 @@ Download the latest release from [GitHub Releases](https://github.com/fratton/Be
    - **Interval (sec)**: Polling interval in seconds (default: 60, minimum 10). The Domoticz heartbeat stays at 10 s; the plugin schedules its own API calls.
    - **Active hours** (optional): hours during which the API is polled, e.g. `6-22` (end hour excluded; `22-6` wraps past midnight). Outside these hours the power is set to 0 W once and no request is sent. Empty = poll all day.
 
-3. The plugin will automatically create a **Usage** device to display the solar power.
+3. The plugin automatically creates a **Beem Energy** device: a General kWh meter with *Energy read: Computed*. It shows the current power, and Domoticz integrates it into daily and total kWh, so the production appears in energy graphs and scripts can read `WhTotal`.
+
+### Upgrading from an older version
+
+Installations made with an older version keep their **Usage** device (power only), which is still updated. To switch to the kWh meter:
+
+- **Without keeping the power history**: delete the Usage device and restart the plugin; a kWh meter is created.
+- **Keeping the history of an existing kWh meter** (e.g. a Dummy meter fed by a script): delete the Usage device, restart the plugin, then open the **old meter** and use **Replace**, choosing the new **Beem Energy** device. Domoticz keeps the old meter (history, total counter, idx), moves it to the plugin, and deletes the new device. Check that *Energy read* is still **Computed** afterwards.
+
+  Do not use Replace from the new device: Domoticz would then delete the old meter **with its history** (`CSQLHelper::TransferDevice` keeps `idx` and deletes `newidx`).
 
 ---
 
