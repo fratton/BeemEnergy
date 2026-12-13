@@ -22,6 +22,8 @@
 </plugin>
 """
 
+from __future__ import annotations
+
 from datetime import datetime, timedelta
 import requests
 from requests.exceptions import RequestException, HTTPError, ConnectionError, Timeout
@@ -106,7 +108,8 @@ class BasePlugin:
 
         except HTTPError as e:
             Domoticz.Error(f"HTTP error while retrieving token: {e}")
-            if e.response and e.response.status_code == 401:
+            # A 4xx/5xx Response is falsy, so compare with None explicitly
+            if e.response is not None and e.response.status_code == 401:
                 Domoticz.Error("Invalid credentials or expired token")
             return False
         except (ConnectionError, Timeout) as e:
@@ -157,7 +160,7 @@ class BasePlugin:
 
         except HTTPError as e:
             Domoticz.Error(f"HTTP error while retrieving power: {e}")
-            if e.response and e.response.status_code == 401:
+            if e.response is not None and e.response.status_code == 401:
                 # Token likely expired, reset it
                 self.token = None
                 self.token_expiry = None
@@ -168,6 +171,12 @@ class BasePlugin:
         except Exception as e:
             Domoticz.Error(f"Unexpected error while retrieving power: {e}")
             return None
+
+    def onStop(self) -> None:
+        """Release the HTTP session when the plugin stops."""
+        if self.session is not None:
+            self.session.close()
+            self.session = None
 
     def onHeartbeat(self) -> None:
         """Called at each heartbeat interval."""
@@ -193,6 +202,10 @@ _global_plugin = BasePlugin()
 
 def onStart() -> None:
     _global_plugin.onStart()
+
+
+def onStop() -> None:
+    _global_plugin.onStop()
 
 
 def onHeartbeat() -> None:
