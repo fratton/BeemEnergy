@@ -1,5 +1,5 @@
 """
-Unit tests for the "Beem - Counter" kWh device.
+Unit tests for the "counter" kWh device.
 
 Domoticz and the Beem API are mocked: run with `python -m unittest discover tests`.
 """
@@ -78,7 +78,7 @@ class TestCounterDevice(unittest.TestCase):
 
     def test_onstart_creates_both_devices(self):
         self.assertEqual(DEVICES[1].TypeName, "Usage")
-        self.assertEqual(DEVICES[2].Name, "Beem - Counter")
+        self.assertEqual(DEVICES[2].Name, "counter")
         self.assertEqual(DEVICES[2].TypeName, "kWh")
         self.assertEqual(DEVICES[2].Options, {"EnergyMeterMode": "1"})
 

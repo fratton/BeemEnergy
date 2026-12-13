@@ -1,5 +1,5 @@
 """
-Unit tests for polling scheduling and active hours.
+Unit tests for polling scheduling.
 
 Domoticz and the Beem API are mocked: run with `python -m unittest discover tests`.
 """
@@ -72,7 +72,7 @@ class TestPolling(unittest.TestCase):
         FAKE_DOMOTICZ.Heartbeat.reset_mock()
         self.calls = []
         self.module = load_plugin({"Mode1": "user@example.com", "Mode2": "secret",
-                                   "Mode3": "600", "Mode4": "6-22"})
+                                   "Mode3": "600"})
         self.plugin = self.module.BasePlugin()
         self.plugin.onStart()
         self.plugin.session.post = self.fake_post
@@ -111,37 +111,11 @@ class TestPolling(unittest.TestCase):
         self.plugin.onHeartbeat()
         self.assertEqual(self.calls.count("summary"), 2)
 
-    def test_outside_active_hours(self):
-        self.plugin.onHeartbeat()
-        self.now = datetime(2026, 12, 13, 23, 0, 0)
-        self.plugin.next_poll = self.now
-        self.plugin.onHeartbeat()
-        self.now += timedelta(seconds=600)
-        self.plugin.onHeartbeat()
-        self.assertEqual(self.calls, ["login", "summary"])
-        self.assertEqual(power(DEVICES[1]), "0")
-
     def test_minimum_interval(self):
-        module = load_plugin({"Mode1": "a", "Mode2": "b", "Mode3": "1", "Mode4": ""})
+        module = load_plugin({"Mode1": "a", "Mode2": "b", "Mode3": "1"})
         plugin = module.BasePlugin()
         plugin.onStart()
         self.assertEqual(plugin.interval, 10)
-        self.assertIsNone(plugin.active_hours)
-
-    def test_parse_active_hours(self):
-        parse = self.module.BasePlugin.parseActiveHours
-        self.assertIsNone(parse(""))
-        self.assertEqual(parse("6-22"), (6, 22))
-        self.assertEqual(parse("22-6"), (22, 6))
-        self.assertIsNone(parse("x"))
-        self.assertIsNone(parse("5-5"))
-        self.assertIsNone(parse("6-25"))
-
-    def test_active_hours_wrap_past_midnight(self):
-        self.plugin.active_hours = (22, 6)
-        self.assertTrue(self.plugin.isActive(datetime(2026, 1, 1, 23, 0)))
-        self.assertTrue(self.plugin.isActive(datetime(2026, 1, 1, 5, 0)))
-        self.assertFalse(self.plugin.isActive(datetime(2026, 1, 1, 12, 0)))
 
 
 if __name__ == "__main__":
